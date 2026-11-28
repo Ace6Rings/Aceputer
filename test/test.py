@@ -125,13 +125,13 @@ async def test_branches_and_halt(dut):
 @cocotb.test()
 async def test_back_to_back_out(dut):
     prog = [
-        imm(LDI, 1, 0x12),
+        imm(LDI, 1, 0x12), #loads
         imm(LDI, 2, 0x34),
         imm(LDI, 3, 0xAB),
         imm(LDI, 4, 0xCD),
         rr(OUT, 0, 1, 2),  # 1st back-to-back OUT -> 0x1234
         rr(OUT, 0, 3, 4),  # 2nd back-to-back OUT -> 0xABCD
-        rr(OUT, 0, 4, 1),  # 3rd consecutive OUT -> 0xCD12
+        rr(OUT, 0, 4, 1),  # 3rd consecutive OUT  -> 0xCD12
         HALT,
     ]
     assert await run_program(dut, prog, 3) == [0x1234, 0xABCD, 0xCD12]
