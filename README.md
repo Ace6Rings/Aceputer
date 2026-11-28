@@ -1,42 +1,170 @@
 ![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/fpga/badge.svg)
-Note: v1.5 is slower than v1.0 (main branch) because reading and writing sram is not done combinationally anymore. optimization later prolly
-# Tiny Tapeout Verilog Project Template
 
-- [Read the documentation for project](docs/info.md)
+# INTRODUCTION
 
-## What is Tiny Tapeout?
+### WHAT IS THIS PROJECT?
+Aceputer is a simple 8 bit CPU using 16 bit wide instructions. I made this project to further my understanding of how CPUs work and also because I find computers fascinating.
 
-Tiny Tapeout is an educational project that aims to make it easier and cheaper than ever to get your digital and analog designs manufactured on a real chip.
+This is my first project written in verilog and also my first cpu. I also have limited coding experience, so there's that too.
 
-To learn more and get started, visit https://tinytapeout.com.
+This project was initially built in one big module, you can see that in the commits history before the merge on 11/27. Now, it is split into three different modules. One top module with all the actual logic, a QSPI module (didn't exist before the merge in the main branch), and a SRAM controller module. More details later.
 
-## Set up your Verilog project
+This is sponsored by Hackclub ASIC (a program that helps teens to manufacture their own chips through TinyTapeout) and made for Stuy CEC (Computer Engineering Club)
 
-1. Add your Verilog files to the `src` folder.
-2. Edit the [info.yaml](info.yaml) and update information about your project, paying special attention to the `source_files` and `top_module` properties. If you are upgrading an existing Tiny Tapeout project, check out our [online info.yaml migration tool](https://tinytapeout.github.io/tt-yaml-upgrade-tool/).
-3. Edit [docs/info.md](docs/info.md) and add a description of your project.
-4. Adapt the testbench to your design. See [test/README.md](test/README.md) for more information.
+Note: to avoid rambling, the things I will be discussing will be more conceptual rather than saying more specific things about how the code works. I think I did a pretty good job at commenting the code, so just look at that. This also means that the explanations of the cpu, including the tests and explanation of the waveform is simplified for clarity's sake.
 
-The GitHub action will automatically build the ASIC files using [LibreLane](https://www.zerotoasiccourse.com/terminology/librelane/).
+# SPECS
 
-## Enable GitHub actions to build the results page
+This CPU uses a SRAM macro, the [repository](https://github.com/RTimothyEdwards/gf180mcu_ocd_ip_sram/tree/d41c7447d34d0c298158094378c8268560941724) is/will also be linked in the resources tab.
+It has 256 cells, and each cell is a byte long.
 
-- [Enabling GitHub Pages](https://tinytapeout.com/faq/#my-github-action-is-failing-on-the-pages-part)
+This CPU features a QSPI module, a custom SRAM controller that is made specifically to the CPU's architecture, and some speed optimizations such as prefetching instructions.
 
-## Resources
+## OPCODES
+|Instruction|OPCODE |RD     |RS1  |RS2  |DATA/ADDRESS/ETC.      |
+|-----------|-------|-------|-----|-----|-----------------------|
+|OUT        |[15:12]|NONE   |[8:6]|[5:3]|NONE                   |
+|ADD        |[15:12]|[11:9] |[8:6]|[5:3]|[0] (carry select)     |
+|SUB        |[15:12]|[11:9] |[8:6]|[5:3]|NONE                   |
+|ADDI       |[15:12]|[11:9] |NONE |NONE |[8:1] (8-bit immediate)|
+|STORE      |[15:12]|[11:9] |NONE |NONE |[8:1] (8-bit SRAM addr)|
+|LOAD       |[15:12]|[11:9] |NONE |NONE |[8:1] (8-bit SRAM addr)|
+|SHL        |[15:12]|[11:9] |NONE |NONE |NONE                   |
+|SHR        |[15:12]|[11:9] |NONE |NONE |NONE                   |
+|LDI        |[15:12]|[11:9] |NONE |NONE |[8:1] (8-bit immediate)|
+|XOR        |[15:12]|[11:9] |[8:6]|[5:3]|NONE                   |
+|MOV        |[15:12]|[11:9] |[8:6]|NONE |NONE                   |
+|COMP       |[15:12]|[11:9] |[8:6]|[5:3]|NONE                   |
+|AND        |[15:12]|[11:9] |[8:6]|[5:3]|NONE                   |
+|JZ         |[15:12]|[11:9] |NONE |NONE |[8:2] (7-bit PC)       |
+|JNZ        |[15:12]|[11:9] |NONE |NONE |[8:2] (7-bit PC)       |
+|HALT       |[15:12]|NONE   |NONE |NONE |NONE                   |
 
-- [FAQ](https://tinytapeout.com/faq/)
-- [Digital design lessons](https://tinytapeout.com/digital_design/)
-- [Learn how semiconductors work](https://tinytapeout.com/siliwiz/)
-- [Join the community](https://tinytapeout.com/discord)
-- [Build your design locally](https://www.tinytapeout.com/guides/local-hardening/)
+The instructions are pretty straight forward. Each opcode takes the 4 most significant bits, then RD (destination register), and rs1/rs2 (source registers) take 3 bits each. Some opcodes don't have source registers, and instead uses [8:1] as part of the computation. For ADDI, it was supposed to have a RD and one RS, but i didn't have enough space, so RD and RS is the same.
 
-## What next?
+ADD also have a carry option, which is enabled by the least significant bit of the instruction.
 
-- [Submit your design to the next shuttle](https://app.tinytapeout.com/).
-- Edit [this README](README.md) and explain your design, how it works, and how to test it.
-- Share your project on your social network of choice:
-  - LinkedIn [#tinytapeout](https://www.linkedin.com/search/results/content/?keywords=%23tinytapeout) [@TinyTapeout](https://www.linkedin.com/company/100708654/)
-  - Mastodon [#tinytapeout](https://chaos.social/tags/tinytapeout) [@matthewvenn](https://chaos.social/@matthewvenn)
-  - X (formerly Twitter) [#tinytapeout](https://twitter.com/hashtag/tinytapeout) [@tinytapeout](https://twitter.com/tinytapeout)
-  - Bluesky [@tinytapeout.com](https://bsky.app/profile/tinytapeout.com)
+This CPU does not have a full sign, carry, zero, etc flags because I didn't have enough time to implement it. 
+
+Lastly, there is one specialish features in this CPU, prefetching. To optimize the speed of the CPU, I put in two instruction registers, both 16 bits wide. Instruction_reg[0] is the instruction that the CPU actually executes, and instruction_reg[1] is the next instruction. Instruction_reg[1] updates while the cpu is executing the current instruction so that when it completes, the next instruction is already ready to be moved into instruction_reg[0] to be executed. There are some limitations, such as it still being pretty slow and that it cannot prefetch while the current instruction does anything with the RAM (since the instructions and the general memory pool comes from the same place)
+
+# Modules
+## Top Module
+The top module is "project.v" under the source folder.
+
+Since this CPU started off as just one big module, I didn't have an actual top module that connects everything cleanly like how I was supposed to. But since there isn't much going on, I think its fine.
+
+### Finite State machine
+It is built around one finite state machine with 7 states: PROGRAM, EXECUTE, HALT, MEM_WAIT, OUTPUT, PROGRAM_WRITE, and PROGRAM_READ.
+
+PROGRAM: state where the CPU is currently being programmed. In this version, PROGRAM is just a state where it configures a bunch of stuff before it hands it to PROGRAM_WRITE (I'm not going to be super specific since you could just look at the code, hopefully you can read it). The last instruction MUST be a HALT instruction, meaning that it stops the CPU. I used to have it display the output register, but that job is done by OP_OUT now.
+
+EXECUTE: Does the computation. Importantly, whether the CPU actually does anything is determined by the "instruction_complete" register so that the cpu doesn't execute the same instruction twice while it is still fetching the next instruction.
+
+HALT: it just does nothing
+
+MEM_WAIT: It is when the cpu waits for the sram controller to finish getting the relevant data and send it to the top module.
+
+OUTPUT: outputs whatever the cpu wants. Though it does not support outputing more than 16 bits of data in one instruction.
+
+PROGRAM_WRITE: writing the program to the SRAM. Basically the top module takes the 16 bit instruction from the QSPI module, tells the sram controller that it has the 16 bit instruction ready for writing. Once the sram controller is ready for the request, it writes and the top module takes the next 16 bit instruction. Once a halt instruction is detected, it enters program read.
+
+PROGRAM_READ: Reads the first instruction, after that, the prefetcher logic does the rest.
+
+## QSPI 
+QSPI is pretty straight forward. It receives four bits at a time during programming. The four bits are put into a register that shifts by four for every new nibble. Once it is full, the word_valid flag is raised and the cpu can then take that data. The cpu gives back an ack signal, which tells it to start loading the next instruction.
+
+## SRAM Controller
+The SRAM Controller have its own finite state machine.
+
+READ_WAIT: Wait for the sram to return the requested byte
+
+READ_CAPTURE: Takes the outputted byte
+
+WRITE: Writes stuff
+
+IDLE: does nothing
+
+RESP_WAIT: Once the sram have the data, it waits for the cpu to take that value before returning to IDLE.
+
+The states might seem to be simple (or at least its description is). But that is because the real things are done by the req_type, or request type.
+The CPU always send a 2 bit wide signal that tells the SRAM Controller what kind of request it is.
+
+READ_BYTE
+
+WRITE_BYTE
+
+READ_WORD
+
+WRITE_WORD
+
+It is important to note that state transitions are done completely sequentially. The IDLE state does all of the state transitioning logic and also enables SRAM read/write. This is to make the code cleaner (albeit slower, prolly). I tried to optimize this, and I think it worked pretty well.
+
+# TESTS
+
+## QSPI 
+
+### QSPI MOSI
+(ignore the miso lol)
+<img width="1920" height="1009" alt="qspi_waves_real" src="https://github.com/user-attachments/assets/79678626-e517-45b1-9dba-f17b8b917747" />
+
+This is pretty straight forward. 
+
+Look at the MOSI signal (3rd one from the top). We can see that there are 4 signals before the "word_valid" and "ack" signal pulls high. That is because 4 signals make a full 16 bit instruction (cuz 4 * 4 is 16). ACK is pulled high with word_valid because ACK is determined combinationally in the top module. You can look at the code for more details.
+
+Take notice of the RX_counter. It also updates four times (as expected), and pulls word_valid high (as expected) aswell.
+
+Notice how the req_rdy pulls low for a few cycles before it goes up again. That is the sram writing to memory, which is also expected behavior.
+
+
+### QSPI MISO
+
+MISO will have two waveforms to look at. The first one is just a regular output.
+
+<img width="1920" height="1009" alt="qspi_waves_real_out" src="https://github.com/user-attachments/assets/4cb80c1f-5659-444b-98eb-319a32d98bc1" />
+
+Note: there is a rx counter getting triggered because it always triggers when !cs, !word_valid, and !req_out are all true. It is harmless for this application since the cpu would've been out of the program state (mosi only matters during programming). Note also exists in the code.
+
+Like MOSI, this is also pretty straight forward. req_out is pulled high when the cpu is in the output state, and receives a 16 bit word to output (not in the waveform for clarity's sake). Then, the tx counter increments, and miso start working. Pretty simple!
+
+<img width="1920" height="1009" alt="qspi_out_consecutive" src="https://github.com/user-attachments/assets/be24955f-c415-44c3-b316-13176d3bfd24" />
+
+State 100 means output, while state 001 means execute.
+
+This test isn't so much more different than the last one. This time, the cpu have two consecutive output instructions. Notice that MISO sends two signals each time after every output state, and qspi_dat_sent is pulled high at the end. 
+The PC doesn't increment by one because it is jumping.
+
+## RAM
+
+### Read
+
+<img width="1920" height="1009" alt="ram_read" src="https://github.com/user-attachments/assets/856e0eb0-18ae-48e9-a523-f9d31bac850d" />
+
+The image might look overwhelming, but it isn't so bad.
+Lets start at the very beginning (left of the red line). The state is 100, which is IDLE. Remember that the IDLE state handles most of the state transitions, requests data for the first byte, and switches the state to the relevant one. Here, we are looking at reading ram. 
+
+Notice that the states follow a common pattern: It starts at IDLE, then READ_WAIT, then READ_CAPTTURE, then RESP_WAIT, then it goes back to IDLE.
+Note: currently, for reading, resp_wait actually doesn't do much because it auto acknowledges in the top module. It is just there ig. 
+
+Notice how sram_out combines the two signals of sram_dout, and on the same edge, out_rdy is pulled high. This is done again and again!
+
+### Write
+<img width="1920" height="1009" alt="ram_write" src="https://github.com/user-attachments/assets/d17b96e1-53fd-4a23-b893-2851e3b6a645" />
+
+Now that you have some idea how read works, write should also come naturally. req_valid and req_valid are both high on the red line, which initiates a write. On the next edge, sram_addr, sram_din (data in), and sram_wdata_reg are all updated. Notice how the two signals of sram_din is the same as req_wdata_reg? Thats because the data are latched into that register, which is then split apart and updated in two clock cycles. when it is done, it transitions to resp_wait, then idle. The cycle repeats beautifully (imo).
+
+
+# Conclusion
+
+For the next cpu, I will make it have a 16 bit datapath with a 32 bit wide instruction set, and have two sram instances both 8 bits wide (or 1 sram instance 16 bits wide). I will use the same qspi module and maybe even the same sram controller module since they both are good. The main changes will be how I structure my code and make the top module logic cleaner and better. I will also probably add uart, and properly support overflow, negatives, etc.
+
+
+
+
+
+
+
+
+
+
+
