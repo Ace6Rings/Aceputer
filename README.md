@@ -13,6 +13,8 @@ This is sponsored by Hackclub ASIC (a program that helps teens to manufacture th
 
 Note: to avoid rambling, the things I will be discussing will be more conceptual rather than saying more specific things about how the code works. I think I did a pretty good job at commenting the code, so just look at that. This also means that the explanations of the cpu, including the tests and explanation of the waveform is simplified for clarity's sake.
 
+<img width="7112" height="3254" alt="gds_render" src="https://github.com/user-attachments/assets/0e126025-125c-4f87-87eb-575285621acd" />
+
 # SPECS
 
 This CPU uses a SRAM macro, the [repository](https://github.com/RTimothyEdwards/gf180mcu_ocd_ip_sram/tree/d41c7447d34d0c298158094378c8268560941724) is/will also be linked in the resources tab.
