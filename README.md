@@ -155,6 +155,99 @@ Notice how sram_out combines the two signals of sram_dout, and on the same edge,
 
 Now that you have some idea how read works, write should also come naturally. req_valid and req_valid are both high on the red line, which initiates a write. On the next edge, sram_addr, sram_din (data in), and sram_wdata_reg are all updated. Notice how the two signals of sram_din is the same as req_wdata_reg? Thats because the data are latched into that register, which is then split apart and updated in two clock cycles. when it is done, it transitions to resp_wait, then idle. The cycle repeats beautifully (imo).
 
+# FPGA Tests
+
+Note: The test file in under FPGATest (its not under test because I don't want to break anything accidentally)
+
+To see if my cpu works on a FPGA, we will use some simple test cases (one for each opcode)
+
+<img width="586" height="102" alt="test1" src="https://github.com/user-attachments/assets/1094abf8-f0db-4c7c-80ae-54ce54c4b8c2" />
+
+This test just concatenates two registers. Looks like it works.
+
+<img width="582" height="105" alt="test2" src="https://github.com/user-attachments/assets/dec8144e-40b3-42f3-a8ac-cfd1ebfd216c" />
+
+This one is 10 + 25. As you can see, it works.
+
+<img width="596" height="83" alt="Screenshot 2026-11-28 221342" src="https://github.com/user-attachments/assets/2cd18db1-a858-4835-a914-f7785aaeb1e5" />
+
+40 - 12. It works.
+
+<img width="590" height="72" alt="test4" src="https://github.com/user-attachments/assets/b0f965de-e948-45b9-9a8a-77b3e34e7b51" />
+
+20 + 6. Works aswell.
+
+<img width="579" height="55" alt="test5" src="https://github.com/user-attachments/assets/3cd11122-f59f-4d22-bb1b-7c812a3d89db" />
+
+It stores a value, it appears to work.
+
+<img width="584" height="72" alt="test6" src="https://github.com/user-attachments/assets/6b3bc263-110d-42e5-951d-25628491efd9" />
+
+Loads a value, works too.
+
+<img width="589" height="66" alt="test7" src="https://github.com/user-attachments/assets/54f52f6d-a28a-48cd-b37a-b6fcf6ef787f" />
+
+Shift left. 5 is 00000101. When shifted left, the value doubles, which is 10 or 00001010.
+
+<img width="584" height="76" alt="test8" src="https://github.com/user-attachments/assets/04ac79e9-755e-4878-aff2-fc1d0abd0d65" />
+
+Same here, but divide by two since its shift right.
+
+<img width="594" height="69" alt="test9" src="https://github.com/user-attachments/assets/fc078bed-5217-405b-b06a-bbd86ba92320" />
+
+Load immediate. Not much to say here lol.
+
+<img width="591" height="73" alt="test10" src="https://github.com/user-attachments/assets/8dec1a46-f24d-4f04-8313-69430698519b" />
+
+XOR. It is a bitwise XOR. The values of each bit must always be different to the one it is compared to. In this case, we have 0xF0 and 0x3C, which ends up to be
+
+11110000
+
+00111100
+
+11001100 which is 0xCC
+
+Looks like it works!
+
+<img width="580" height="77" alt="test11" src="https://github.com/user-attachments/assets/08629349-0fd9-4d5b-9e4d-694183be533d" />
+
+Move. Nothing much to say here.
+
+<img width="585" height="66" alt="test12" src="https://github.com/user-attachments/assets/49557a9b-4636-4c84-ae8f-b7149321724f" />
+
+Comparison. Not much to say here, all it does is to see if two registers are equal.
+
+<img width="585" height="71" alt="test 13" src="https://github.com/user-attachments/assets/a98b1b3c-3f9d-4af8-83af-85c9038b0737" />
+
+And. The values must be the 1.
+
+11110000
+
+00111100
+
+00110000 which is 0x30, which works!
+
+<img width="590" height="71" alt="test14" src="https://github.com/user-attachments/assets/427c22f4-b72f-4459-8ac4-50e52f228e15" />
+
+Jump zero. This skips the LDI 1, 0x99. So this works.
+
+<img width="582" height="89" alt="test15" src="https://github.com/user-attachments/assets/a39572b7-b18f-4ac2-9a71-8b308c6cb654" />
+
+Jump not zero. This loops 3 + 2 + 1, so it works.
+
+<img width="461" height="70" alt="test16" src="https://github.com/user-attachments/assets/2bf7a748-2e1f-4f59-8861-d56930c9cd69" />
+
+Halt.
+
+Seems like everything is good.
+
+We can do one final test with the Fibonacci sequence. Here is a simple little test.
+
+<img width="589" height="277" alt="fibo" src="https://github.com/user-attachments/assets/35d3acc6-2475-4d6c-bd81-68ab74900568" />
+
+Looks like it works. If you don't know what this means, search up what the Fibonacci sequence is.
+
+
 
 # Conclusion
 
