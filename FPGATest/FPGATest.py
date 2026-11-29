@@ -5,6 +5,7 @@ from ttboard.demoboard import DemoBoard
 OUT, ADD, SUB, ADDI, STORE, LOAD, SHL, SHR, LDI, XOR, MOV, COMP, AND, JZ, JNZ, HALT_OP = range(16)
 
 HALT = HALT_OP << 12
+HALT_WORD = HALT
 CS_HIGH =0x10
 
 #defines the bits of each thingy
@@ -38,7 +39,7 @@ tt = DemoBoard.get()
 tt.clock_project_stop()
 
 
-def run(prog):
+def run_all(prog, max_cycles=4000):
     # Reset the project with CS deasserted.
     tt.ui_in = CS_HIGH #cs active when low
     tt.uio_in = 0
@@ -58,10 +59,12 @@ def run(prog):
         for _ in range(5):
             tt.clock_project_once()
 
-    # loops until bit 5 of uo_out is 1, then it gets the output.
-    for _ in range(2000):
+    outs = []
+    # loops until bit 5 of uo_out is 1 to get outputs, and stops when bit 4 (halt) is 1.
+    for _ in range(max_cycles):
         tt.clock_project_once()
-        if (int(tt.uo_out) >> 5) & 1:
+        uo = int(tt.uo_out)
+        if (uo >> 5) & 1:
             tt.ui_in = 0
             val = 0
 
@@ -75,9 +78,17 @@ def run(prog):
             for _ in range(15):
                 tt.clock_project_once()
 
-            halt = (int(tt.uo_out) >> 4) & 1
-            return hex(val), halt
+            outs.append(hex(val))
+            uo = int(tt.uo_out)
+
+        if (uo >> 4) & 1:
+            return outs, 1
 
     halt = (int(tt.uo_out) >> 4) & 1
-    return None, halt
-    
+    return outs, halt
+
+
+def run(prog, max_cycles=4000):
+    outs, halt = run_all(prog, max_cycles=max_cycles)
+    first = outs[0] if outs else None
+    return first, halt
