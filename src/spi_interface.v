@@ -41,6 +41,9 @@ always @ (posedge clk) begin
         TX_counter  <= 2'b00;
         TX_FLAG     <= 1'b0;
     end
+
+    // RX
+    //NOTE: HOST MUST WAIT AT LEAST 5 CLOCK CYCLES BECAUSE IT TAKES 4 CLOCK CYCLES TO WRITE BOTH BYTES TO RAM AFTER ACK.
     else begin 
         if (ack) begin
         word_valid <= 1'b0;
@@ -57,20 +60,26 @@ always @ (posedge clk) begin
             word_valid <= 1'b1;
         end
     end
+
+    // TX
+
+
     if (!req_out) begin
         TX_counter <= 2'b00;
         TX_FLAG    <= 1'b0;
         dat_sent   <= 1'b0;
     end
     else if (!TX_FLAG && !dat_sent) begin
-        req_dat_reg <= req_dat; 
+        MISO <= req_dat[15:12]; //PRELOADS MISO WITH 4 MOST SIGNIFICANT BITS
+        req_dat_reg <= {req_dat[11:0], 4'b0000}; 
         TX_FLAG <= 1'b1;
         TX_counter <= 2'b00;
     end
+
     else if (!CS && TX_FLAG) begin
         MISO <= req_dat_reg[15:12];
-        if (TX_counter != 2'b11) begin
-            req_dat_reg <= req_dat_reg << 4;
+        req_dat_reg <= req_dat_reg << 4;
+        if (TX_counter != 2'b10) begin
             TX_counter  <= TX_counter + 2'b01;
         end else begin
             TX_FLAG    <= 1'b0;
