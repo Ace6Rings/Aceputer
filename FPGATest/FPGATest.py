@@ -1,5 +1,5 @@
 from ttboard.demoboard import DemoBoard
-
+from ttboard.mode import RPMode
 #OPCODES
 
 OUT, ADD, SUB, ADDI, STORE, LOAD, SHL, SHR, LDI, XOR, MOV, COMP, AND, JZ, JNZ, HALT_OP = range(16)
@@ -36,6 +36,7 @@ def branch (op, rd, target):
 
 
 tt = DemoBoard.get()
+tt.mode = RPMode.ASIC_RP_CONTROL
 tt.clock_project_stop()
 
 
