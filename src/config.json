@@ -37,8 +37,8 @@
     "gf180mcu_ocd_ip_sram__sram256x8m8wm1": {
       "instances": {
         "u_sram_ctrl.sram_inst": {
-          "location": [5, 5],
-          "orientation": "S"
+          "location": [50, 50],
+          "orientation": "N"
         }
       },
       "gds": [
@@ -70,9 +70,6 @@
   "PDN_MACRO_CONNECTIONS": [
     "u_sram_ctrl\\.sram_inst VPWR VGND VDD VSS"
   ],
-  "PDN_VWIDTH": 6.0,
-  "PDN_VPITCH": 28.92,
-  "PDN_VOFFSET": 4.0,
   "PDN_VSPACING": 2.0,
   "PDN_CFG": "dir::pdn_cfg.tcl",
 
