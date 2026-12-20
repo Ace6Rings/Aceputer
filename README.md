@@ -3,15 +3,9 @@
 # INTRODUCTION
 
 ### WHAT IS THIS PROJECT?
-Aceputer is a simple 8 bit CPU using 16 bit wide instructions. I made this project to further my understanding of how CPUs work and also because I find computers fascinating.
-
-This is my first project written in verilog and also my first cpu. I also have limited coding experience, so there's that too.
-
-This project was initially built in one big module, you can see that in the commits history before the merge on 11/27. Now, it is split into three different modules. One top module with all the actual logic, a QSPI module (didn't exist before the merge in the main branch), and a SRAM controller module. More details later.
+A simple 8 bit CPU with a 16 bit wide ISA capable of simple math and programs. 
 
 This is sponsored by Hackclub ASIC (a program that helps teens to manufacture their own chips through TinyTapeout) and made for Stuy CEC (Computer Engineering Club)
-
-Note: to avoid rambling, the things I will be discussing will be more conceptual rather than saying more specific things about how the code works. I think I did a pretty good job at commenting the code, so just look at that. This also means that the explanations of the cpu, including the tests and explanation of the waveform is simplified for clarity's sake.
 
 <img width="7112" height="3254" alt="gds_render" src="https://github.com/user-attachments/assets/0e126025-125c-4f87-87eb-575285621acd" />
 
@@ -48,7 +42,7 @@ ADD also have a carry option, which is enabled by the least significant bit of t
 
 This CPU does not have a full sign, carry, zero, etc flags because I didn't have enough time to implement it. 
 
-Lastly, there is one specialish features in this CPU, prefetching. To optimize the speed of the CPU, I put in two instruction registers, both 16 bits wide. Instruction_reg[0] is the instruction that the CPU actually executes, and instruction_reg[1] is the next instruction. Instruction_reg[1] updates while the cpu is executing the current instruction so that when it completes, the next instruction is already ready to be moved into instruction_reg[0] to be executed. There are some limitations, such as it still being pretty slow and that it cannot prefetch while the current instruction does anything with the RAM (since the instructions and the general memory pool comes from the same place)
+Lastly, to optimize the speed of the CPU, I put in two instruction registers, both 16 bits wide. Instruction_reg[0] is the instruction that the CPU actually executes, and instruction_reg[1] is the next instruction. Instruction_reg[1] updates while the cpu is executing the current instruction so that when it completes, the next instruction is already ready to be moved into instruction_reg[0] to be executed. There are some limitations, such as it still being pretty slow and that it cannot prefetch while the current instruction does anything with the RAM (since the instructions and the general memory pool comes from the same place)
 
 # Modules
 ## Top Module
@@ -163,11 +157,11 @@ To see if my cpu works on a FPGA, we will use some simple test cases (one for ea
 
 <img width="586" height="102" alt="test1" src="https://github.com/user-attachments/assets/1094abf8-f0db-4c7c-80ae-54ce54c4b8c2" />
 
-This test just concatenates two registers. Looks like it works.
+This test just concatenates two registers. 
 
 <img width="582" height="105" alt="test2" src="https://github.com/user-attachments/assets/dec8144e-40b3-42f3-a8ac-cfd1ebfd216c" />
 
-This one is 10 + 25. As you can see, it works.
+This one is 10 + 25.
 
 <img width="596" height="83" alt="Screenshot 2026-11-28 221342" src="https://github.com/user-attachments/assets/2cd18db1-a858-4835-a914-f7785aaeb1e5" />
 
@@ -179,11 +173,11 @@ This one is 10 + 25. As you can see, it works.
 
 <img width="579" height="55" alt="test5" src="https://github.com/user-attachments/assets/3cd11122-f59f-4d22-bb1b-7c812a3d89db" />
 
-It stores a value, it appears to work.
+It stores a value
 
 <img width="584" height="72" alt="test6" src="https://github.com/user-attachments/assets/6b3bc263-110d-42e5-951d-25628491efd9" />
 
-Loads a value, works too.
+Loads a value
 
 <img width="589" height="66" alt="test7" src="https://github.com/user-attachments/assets/54f52f6d-a28a-48cd-b37a-b6fcf6ef787f" />
 
@@ -195,7 +189,7 @@ Same here, but divide by two since its shift right.
 
 <img width="594" height="69" alt="test9" src="https://github.com/user-attachments/assets/fc078bed-5217-405b-b06a-bbd86ba92320" />
 
-Load immediate. Not much to say here lol.
+Load immediate.
 
 <img width="591" height="73" alt="test10" src="https://github.com/user-attachments/assets/8dec1a46-f24d-4f04-8313-69430698519b" />
 
@@ -207,11 +201,11 @@ XOR. It is a bitwise XOR. The values of each bit must always be different to the
 
 11001100 which is 0xCC
 
-Looks like it works!
+Looks like it works.
 
 <img width="580" height="77" alt="test11" src="https://github.com/user-attachments/assets/08629349-0fd9-4d5b-9e4d-694183be533d" />
 
-Move. Nothing much to say here.
+Move.
 
 <img width="585" height="66" alt="test12" src="https://github.com/user-attachments/assets/49557a9b-4636-4c84-ae8f-b7149321724f" />
 
@@ -219,13 +213,13 @@ Comparison. Not much to say here, all it does is to see if two registers are equ
 
 <img width="585" height="71" alt="test 13" src="https://github.com/user-attachments/assets/a98b1b3c-3f9d-4af8-83af-85c9038b0737" />
 
-And. The values must be the 1.
+And.
 
 11110000
 
 00111100
 
-00110000 which is 0x30, which works!
+00110000 which is 0x30, which works.
 
 <img width="590" height="71" alt="test14" src="https://github.com/user-attachments/assets/427c22f4-b72f-4459-8ac4-50e52f228e15" />
 
@@ -246,8 +240,6 @@ We can do one final test with the Fibonacci sequence. Here is a simple little te
 <img width="589" height="277" alt="fibo" src="https://github.com/user-attachments/assets/35d3acc6-2475-4d6c-bd81-68ab74900568" />
 
 Looks like it works. If you don't know what this means, search up what the Fibonacci sequence is.
-
-
 
 # Conclusion
 
